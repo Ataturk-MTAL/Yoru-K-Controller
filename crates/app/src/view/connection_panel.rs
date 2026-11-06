@@ -114,7 +114,7 @@ fn endpoint_fields(app: &App) -> Element<'_, Message> {
                 .style(validated_input(app.tcp_host_valid()))
                 .width(Fill),
             text(":").size(FONT_MD).style(styles::text_secondary),
-            text_input("80", &app.tcp_port)
+            text_input("8080", &app.tcp_port)
                 .on_input(Message::TcpPortChanged)
                 .font(theme::mono())
                 .padding([FIELD_PADDING_Y, FIELD_PADDING_X])

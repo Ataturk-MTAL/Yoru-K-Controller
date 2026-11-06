@@ -154,7 +154,7 @@ impl App {
             serial_port: None,
             available_ports: Vec::new(),
             tcp_host: "192.168.4.1".into(),
-            tcp_port: "80".into(),
+            tcp_port: "8080".into(),
 
             motor_running: false,
             gear: 1,
