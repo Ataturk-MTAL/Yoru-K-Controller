@@ -160,7 +160,9 @@ jobs:
           mkdir -p "$APP/Contents/MacOS"
           mkdir -p "$APP/Contents/Resources"
 
-          cp target/release/app "$APP/Contents/MacOS/Yörü-K Controller"
+          # Çalıştırılabilir adı ASCII: codesign ö/ü içeren yürütülebiliri
+          # paketin ana dosyası olarak tanımıyor, Info.plist imzaya bağlanmıyor.
+          cp target/release/app "$APP/Contents/MacOS/yoru-k-controller"
 
           # Tırnaksız heredoc: Actions ifadeleri adım çalışmadan ÖNCE yerine
           # koyuyor, kabuk genişletmesine iş kalmıyor. Bu yorumda ifade
@@ -178,7 +180,7 @@ jobs:
             <key>CFBundleDisplayName</key>
             <string>Yörü-K Controller</string>
             <key>CFBundleExecutable</key>
-            <string>Yörü-K Controller</string>
+            <string>yoru-k-controller</string>
             <key>CFBundleIdentifier</key>
             <string>com.ataturk.yoru-k-controller</string>
             <key>CFBundleVersion</key>
@@ -191,9 +193,16 @@ jobs:
             <true/>
             <key>NSCameraUsageDescription</key>
             <string>Robot kamera görüntüsü için kamera erişimi gereklidir.</string>
+            <key>NSLocalNetworkUsageDescription</key>
+            <string>Robotun ESP32 kontrol kartına Wi-Fi üzerinden bağlanmak için yerel ağ erişimi gereklidir.</string>
           </dict>
           </plist>
           PLIST
+
+          # Ad-hoc imza: Info.plist + bundle id imzaya bağlanır; macOS Yerel Ağ
+          # izni bu kimliğe göre verilir. Notarize değil — Gatekeeper uyarısı sürer.
+          codesign --force -s - "$APP"
+          codesign --verify --strict "$APP"
 
           tar czf yoru-k-controller-macos-arm64.tar.gz "$APP"
 
