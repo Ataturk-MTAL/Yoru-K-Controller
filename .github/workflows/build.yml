@@ -193,13 +193,11 @@ jobs:
             <true/>
             <key>NSCameraUsageDescription</key>
             <string>Robot kamera görüntüsü için kamera erişimi gereklidir.</string>
-            <key>NSLocalNetworkUsageDescription</key>
-            <string>Robotun ESP32 kontrol kartına Wi-Fi üzerinden bağlanmak için yerel ağ erişimi gereklidir.</string>
           </dict>
           </plist>
           PLIST
 
-          # Ad-hoc imza: Info.plist + bundle id imzaya bağlanır; macOS Yerel Ağ
+          # Ad-hoc imza: Info.plist + bundle id imzaya bağlanır; macOS kamera
           # izni bu kimliğe göre verilir. Notarize değil — Gatekeeper uyarısı sürer.
           codesign --force -s - "$APP"
           codesign --verify --strict "$APP"

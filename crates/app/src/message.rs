@@ -54,12 +54,9 @@ pub enum Dir {
 #[derive(Debug, Clone)]
 pub enum Message {
     // ── Bağlantı ────────────────────────────────────────
-    SerialModeSelected(bool),
     PortSelected(String),
     PortsRefreshRequested,
     PortsLoaded(Vec<String>),
-    HostChanged(String),
-    TcpPortChanged(String),
     ConnectPressed,
     DisconnectPressed,
 
@@ -103,8 +100,6 @@ pub enum Message {
     MotorStartRequested,
     /// V — kamerayı açar ya da kapatır.
     CameraToggleRequested,
-    /// X — Seri Port ↔ TCP-IP.
-    TransportToggleRequested,
     /// `[` / `]` — gönderim aralığında bir adım.
     IntervalStepped(Step),
     /// `−` / `+` — harita zoom'u; yalnızca Harita sekmesinde çalışır.
@@ -205,11 +200,8 @@ impl Message {
             | Message::CloseRequested => false,
 
             // ── Yutulanlar: hepsi kullanıcı niyeti ──────
-            Message::SerialModeSelected(_)
-            | Message::PortSelected(_)
+            Message::PortSelected(_)
             | Message::PortsRefreshRequested
-            | Message::HostChanged(_)
-            | Message::TcpPortChanged(_)
             | Message::ConnectPressed
             | Message::DisconnectPressed
             | Message::StartPressed
@@ -225,7 +217,6 @@ impl Message {
             | Message::RefreshRequested
             | Message::MotorStartRequested
             | Message::CameraToggleRequested
-            | Message::TransportToggleRequested
             | Message::IntervalStepped(_)
             | Message::MapZoomStepped(_)
             | Message::TabSelected(_)

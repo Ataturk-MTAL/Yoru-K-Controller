@@ -109,9 +109,8 @@ pub fn menu(app: &App) -> Element<'_, Message> {
 
 /// Görünüm sekmesi — aktifken accent zeminli.
 ///
-/// Kamera/Harita karşılıklı dışlayan bir seçim, yani yan paneldeki
-/// Serial/TCP-IP seçicisiyle aynı şey; stil de oradan, `styles::segment`'ten
-/// geliyor.
+/// Kamera/Harita karşılıklı dışlayan bir seçim; stil bu yüzden
+/// `styles::segment`'ten geliyor.
 fn tab_button<'a>(label: &'a str, tab: Tab, active_tab: Tab) -> Element<'a, Message> {
     button(text(label).size(FONT_SM).center())
         .width(TAB_WIDTH)

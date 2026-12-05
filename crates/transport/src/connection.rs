@@ -1,23 +1,21 @@
 use std::sync::mpsc;
 
 use crate::framing::RobotEvent;
-use crate::{serial_worker, tcp_worker};
+use crate::serial_worker;
 
 /// Bağlantı modu
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnectionMode {
     Serial,
-    Tcp,
 }
 
 /// Aktif bağlantının gönderme kanalı
 enum ActiveSender {
     None,
     Serial(mpsc::Sender<Vec<u8>>),
-    Tcp(tokio::sync::mpsc::Sender<Vec<u8>>),
 }
 
-/// Birleşik bağlantı yöneticisi (Serial + TCP)
+/// Seri port bağlantı yöneticisi
 pub struct ConnectionManager {
     mode:       ConnectionMode,
     sender:     ActiveSender,
@@ -44,18 +42,6 @@ impl ConnectionManager {
         self.connected = true;
     }
 
-    /// TCP bağlantısı kur (ESP32 AP modu)
-    /// Not: `connected` flag'i hemen true olmaz — async bağlantı kurulduktan sonra
-    /// `RobotEvent::Connected` gelir, UI o zaman güncellenir.
-    /// Ancak `sender` hemen kullanılabilir — paketler kuyruğa alınır.
-    pub fn connect_tcp(&mut self, host: &str, port: u16) {
-        self.disconnect_inner();
-        let tx = tcp_worker::spawn(host.to_string(), port, self.event_tx.clone());
-        self.sender    = ActiveSender::Tcp(tx);
-        self.mode      = ConnectionMode::Tcp;
-        // connected, RobotEvent::Connected geldiğinde set edilecek
-    }
-
     /// Bağlantıyı kes
     pub fn disconnect(&mut self) {
         self.disconnect_inner();
@@ -66,7 +52,6 @@ impl ConnectionManager {
     pub fn send(&self, packet: Vec<u8>) {
         match &self.sender {
             ActiveSender::Serial(tx) => { let _ = tx.send(packet); }
-            ActiveSender::Tcp(tx)   => { let _ = tx.try_send(packet); }
             ActiveSender::None      => {}
         }
     }

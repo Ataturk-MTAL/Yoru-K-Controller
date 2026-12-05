@@ -85,8 +85,7 @@ fn connection_section<'a>(app: &'a App, tokens: &Tokens) -> Element<'a, Message>
     };
 
     let label = if app.connected {
-        let kind = if app.is_serial { "Seri Port" } else { "TCP/IP" };
-        format!("{kind} — Bağlı")
+        "Seri Port — Bağlı".to_string()
     } else {
         "Bağlantı yok".to_string()
     };

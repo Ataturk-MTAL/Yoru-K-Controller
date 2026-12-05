@@ -44,11 +44,6 @@ pub fn update(app: &mut App, message: Message) -> Task<Message> {
 fn dispatch(app: &mut App, message: Message) -> Task<Message> {
     match message {
         // ── Bağlantı ────────────────────────────────────
-        Message::SerialModeSelected(is_serial) => {
-            app.is_serial = is_serial;
-            Task::none()
-        }
-
         Message::PortSelected(port) => {
             app.serial_port = Some(port);
             Task::none()
@@ -72,44 +67,17 @@ fn dispatch(app: &mut App, message: Message) -> Task<Message> {
             Task::none()
         }
 
-        Message::HostChanged(host) => {
-            app.tcp_host = host;
-            Task::none()
-        }
-
-        Message::TcpPortChanged(port) => {
-            // Slint LineEdit'te olduğu gibi yalnızca rakam kabul edilir.
-            if port.chars().all(|c| c.is_ascii_digit()) && port.len() <= 5 {
-                app.tcp_port = port;
-            }
-            Task::none()
-        }
-
         Message::ConnectPressed => {
-            if app.is_serial {
-                let Some(port) = app.serial_port.clone() else {
-                    return Task::none();
-                };
-                info!(cmd = "BAĞLAN_SERİ", port = %port, baud = BAUD_RATE, "Seri bağlantı kuruluyor");
-                app.backend
-                    .connection
-                    .lock()
-                    .unwrap()
-                    .connect_serial(&port, BAUD_RATE);
-                app.status_text = format!("Bağlanıyor — {port}");
-            } else {
-                let (Some(port), true) = (app.tcp_port_value(), app.tcp_host_valid()) else {
-                    return Task::none();
-                };
-                let host = app.tcp_host.clone();
-                info!(cmd = "BAĞLAN_TCP", host = %host, port, "TCP bağlantısı kuruluyor");
-                app.backend
-                    .connection
-                    .lock()
-                    .unwrap()
-                    .connect_tcp(&host, port);
-                app.status_text = format!("Bağlanıyor — {host}:{port}");
-            }
+            let Some(port) = app.serial_port.clone() else {
+                return Task::none();
+            };
+            info!(cmd = "BAĞLAN_SERİ", port = %port, baud = BAUD_RATE, "Seri bağlantı kuruluyor");
+            app.backend
+                .connection
+                .lock()
+                .unwrap()
+                .connect_serial(&port, BAUD_RATE);
+            app.status_text = format!("Bağlanıyor — {port}");
 
             // Erken dönüşlerden SONRA: gerçekten istek gitmediyse arayüz
             // "bağlanıyor" demez. Eski hata da temizlenir, yoksa yeni denemenin
@@ -301,15 +269,6 @@ fn dispatch(app: &mut App, message: Message) -> Task<Message> {
                 return Task::none();
             }
             dispatch(app, Message::CameraStartPressed)
-        }
-
-        Message::TransportToggleRequested => {
-            // Bağlıyken taşıma biçimini değiştirmek arayüzü hattın gerçeğinden
-            // ayırır: "TCP-IP" yazarken açık olan seri port olurdu.
-            if app.connected || app.connecting {
-                return Task::none();
-            }
-            dispatch(app, Message::SerialModeSelected(!app.is_serial))
         }
 
         Message::IntervalStepped(step) => {

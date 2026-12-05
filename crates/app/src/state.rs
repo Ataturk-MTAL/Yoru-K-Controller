@@ -69,23 +69,20 @@ pub struct App {
     pub connected: bool,
     /// Bağlantı isteği gönderildi, `Connected`/`Error` olayı henüz gelmedi.
     ///
-    /// Seri port açılışı ve TCP el sıkışması gözle görülür sürüyor; bu bayrak
-    /// olmadan BAĞLAN'a basmak hiçbir şey yapmamış gibi görünüyordu.
+    /// Seri port açılışı gözle görülür sürüyor; bu bayrak olmadan BAĞLAN'a
+    /// basmak hiçbir şey yapmamış gibi görünüyordu.
     pub connecting: bool,
-    pub is_serial: bool,
     pub status_text: String,
     /// Bağlantı hattının bildirdiği son hata.
     ///
     /// `transport` her kopmada `Error(neden)` ve hemen ardından `Disconnected`
-    /// yayıyor (`serial_worker.rs:72-73`, `tcp_worker.rs:83-84`). İki ayrı MVU
+    /// yayıyor (`serial_worker.rs:72-73`). İki ayrı MVU
     /// turu olduğu için ikincisi birincinin yazdığı `status_text`'i eziyordu:
     /// gerçek neden ("Yazma hatası: …") görünmeden "Bağlantı kesildi"ye
     /// dönüşüyordu. Neden burada duruyor, `Disconnected` kolu onu okuyor.
     pub last_error: Option<String>,
     pub serial_port: Option<String>,
     pub available_ports: Vec<String>,
-    pub tcp_host: String,
-    pub tcp_port: String,
 
     // ── Motor ───────────────────────────────────────────
     pub motor_running: bool,
@@ -158,13 +155,10 @@ impl App {
 
             connected: false,
             connecting: false,
-            is_serial: true,
             status_text: "Hazır...".into(),
             last_error: None,
             serial_port: None,
             available_ports: Vec::new(),
-            tcp_host: "192.168.4.1".into(),
-            tcp_port: "8080".into(),
 
             motor_running: false,
             gear: 1,
@@ -211,22 +205,9 @@ impl App {
         }
     }
 
-    /// TCP host alanı geçerli bir IPv4 adresi mi? (Slint `validate-host` karşılığı)
-    pub fn tcp_host_valid(&self) -> bool {
-        self.tcp_host.parse::<std::net::Ipv4Addr>().is_ok()
-    }
-
-    pub fn tcp_port_value(&self) -> Option<u16> {
-        self.tcp_port.parse::<u16>().ok().filter(|port| *port > 0)
-    }
-
     /// BAĞLAN butonu basılabilir mi?
     pub fn can_connect(&self) -> bool {
-        if self.is_serial {
-            self.serial_port.is_some()
-        } else {
-            self.tcp_host_valid() && self.tcp_port_value().is_some()
-        }
+        self.serial_port.is_some()
     }
 
     /// Sürüş bağlantısı tamamen kapalı mı? Ayar modu ve mod menüsü buna bağlı:

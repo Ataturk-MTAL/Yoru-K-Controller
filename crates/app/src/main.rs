@@ -40,8 +40,9 @@ fn main() -> iced::Result {
         )
         .init();
 
-    // TCP worker `tokio::spawn` kullanıyor; bu guard ana thread'e bir runtime
-    // bağlamı verir. Guard `run()` boyunca canlı kalmalıdır.
+    // `tokio::task::spawn_blocking` (port/kamera listesi, anahtar ayarları,
+    // harita döşemeleri) bir tokio runtime bağlamı ister; bu guard ana
+    // thread'e o bağlamı verir. Guard `run()` boyunca canlı kalmalıdır.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -222,7 +223,6 @@ fn on_key_down(key: Key) -> Option<Message> {
             "v" | "V" => Some(Message::CameraToggleRequested),
             "n" | "N" => Some(Message::DetectionToggled),
             "g" | "G" => Some(Message::GpsToggled),
-            "x" | "X" => Some(Message::TransportToggleRequested),
             // Gönderim aralığı köşeli parantezlerde; `−`/`+` haritanın zoom'u.
             // İkisi de aynı tuşlara düşseydi, panelde bir sayı harita
             // sekmesinde başka bir sayıyı değiştiriyor olurdu.

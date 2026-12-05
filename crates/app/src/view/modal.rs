@@ -62,7 +62,6 @@ const SHORTCUT_GROUPS: [(&str, &[(&str, &str)]); 5] = [
         "Bağlantı",
         &[
             ("Enter", "Bağlan / Bağlantıyı kes"),
-            ("X", "Seri Port ↔ TCP-IP"),
             ("F5", "Port ve kamera listelerini yenile"),
         ],
     ),

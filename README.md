@@ -1,6 +1,6 @@
 # Yörü-K Kontrolcü
 
-Diferansiyel sürüşlü bir mobil robotu **seri port** veya **TCP/IP** üzerinden kontrol eden masaüstü uygulaması.
+Diferansiyel sürüşlü bir mobil robotu **seri port** üzerinden kontrol eden masaüstü uygulaması.
 Rust + [iced](https://iced.rs) ile yazılmıştır; OpenCV bağımlılığı yoktur.
 
 ---
@@ -10,7 +10,7 @@ Rust + [iced](https://iced.rs) ile yazılmıştır; OpenCV bağımlılığı yok
 | Kategori | Özellik |
 |---|---|
 | **Kontrol** | Fareyle joystick, WASD / ok tuşu klavye kontrolü |
-| **Bağlantı** | Seri port (UART) ve TCP/IP (ESP32 AP modu) |
+| **Bağlantı** | Seri port (UART) |
 | **Protokol** | Binary paket formatı, Fletcher-16 checksum |
 | **Motor** | Diferansiyel sürüş, 3 vites, motor ters bağlantı desteği |
 | **Çevre birimi** | Işık ve fren toggle |
@@ -28,8 +28,7 @@ Rust + [iced](https://iced.rs) ile yazılmıştır; OpenCV bağımlılığı yok
 │  YÖRÜ-K      [📷 Kamera] [🛰 Harita]   Kısayollar Hakkında  🌙  │
 ├──────────────────────────────┬──────────────────────────────────┤
 │  ● Yörü-K bağlı değil        │  BAĞLANTI                        │
-│                              │  [ Serial ]  [ TCP/IP ]          │
-│                              │  Port: /dev/tty...        [↻]    │
+│                              │                              │  Port: /dev/tty...        [↻]    │
 │       KAMERA GÖRÜNTÜSÜ       │  [         BAĞLAN          ]     │
 │     (YOLO tespit kutuları)   │  ● Bağlantı yok                  │
 │                              │  ─────────────────────────────   │
@@ -67,7 +66,7 @@ Bağımlılıklar `cargo build` sırasında otomatik indirilir:
 | `usls` | 0.2.0-alpha.3 | YOLO26 ONNX çalıştırma (ORT sarmalayıcı) |
 | `nokhwa` | 0.10 | Kamera yakalama |
 | `serialport` | 4.6 | Seri port iletişimi |
-| `tokio` | 1.41 | Async TCP runtime + tile indirme |
+| `tokio` | 1.41 | Async runtime (arka plan işleri) + tile indirme |
 | `reqwest` | 0.13 | OSM tile HTTP istemcisi |
 | `image` / `imageproc` | 0.25 / 0.26 | Görüntü işleme, bbox çizimi |
 
@@ -98,12 +97,11 @@ Yoru-K-Controller/
     │       ├── packet.rs       ← Paket oluşturma, Fletcher-16
     │       └── types.rs        ← Command / RobotResponse enum'ları
     │
-    ├── transport/              ← Serial + TCP worker thread'leri
+    ├── transport/              ← Seri port worker thread'i
     │   └── src/
     │       ├── framing.rs      ← try_parse_packet() — stream çerçeveleme
     │       ├── serial_worker.rs
-    │       ├── tcp_worker.rs
-    │       └── connection.rs   ← ConnectionManager (birleşik arayüz)
+    │       └── connection.rs   ← ConnectionManager
     │
     ├── control/                ← Joystick + klavye algoritmaları
     │   └── src/
@@ -250,7 +248,7 @@ Motorlar sırt sırta monte edildiğinde sol veya sağ motorun yönü yazılımd
 iced event loop (ana thread)
     │
     ├── robot-event-pump ──► tokio kanalı ──► Subscription ──► Message::Robot
-    │     serial-worker / tokio TCP task olaylarını toplar
+    │     serial-worker olaylarını toplar
     │
     ├── periodic-send
     │     motor çalışırken her `send_interval_ms`'de hız paketi gönderir
@@ -285,9 +283,9 @@ Kare düşürme iki noktada: kamera thread'i kanal doluyken decode'u atlar, pump
 
 ---
 
-## TCP/IP Bağlantısı (ESP32 AP Modu)
+## Bağlantı
 
-ESP32, `192.168.4.1:80` adresinde erişilebilir bir AP açar. Bağlantı panelinde TCP/IP modunu seçip adresi girdikten sonra **BAĞLAN**'a basın. Nagle algoritması kapatılır; küçük paketler beklemeden gider.
+Uygulama robota yalnızca USB seri port üzerinden bağlanır; robottan Wi-Fi kaldırıldı, PC robota kendi TCU kartı üzerinden radyoyla ulaşacak.
 
 ---
 

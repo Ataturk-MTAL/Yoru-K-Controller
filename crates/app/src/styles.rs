@@ -275,7 +275,7 @@ pub fn toggle(on: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     }
 }
 
-/// Segment seçici (Serial / TCP-IP) — aktif olan dolgulu.
+/// Segment seçici (ör. Kamera / Harita) — aktif olan dolgulu.
 ///
 /// Görsel olarak `toggle` ile aynı; ad ayrı duruyor çünkü anlamı ayrı. Segment
 /// bir kümede karşılıklı dışlayan seçim, toggle bağımsız bir aç/kapa. İkisinin
