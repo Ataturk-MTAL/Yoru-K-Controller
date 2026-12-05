@@ -19,23 +19,48 @@ use crate::message::Message;
 /// Şimdilik tek bölüm var; yeni parametre bölümleri buraya ve `ALL`'a eklenir.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingsSection {
-    RadioKey,
+    Robots,
 }
 
 impl SettingsSection {
-    pub const ALL: [SettingsSection; 1] = [SettingsSection::RadioKey];
+    pub const ALL: [SettingsSection; 1] = [SettingsSection::Robots];
 
     pub fn label(self) -> &'static str {
         match self {
-            SettingsSection::RadioKey => "Radyo anahtarı",
+            SettingsSection::Robots => "Robotlar",
         }
     }
 }
 
-/// "Radyo anahtarı" bölümünün kullanıcı eylemleri.
+/// Açık robotun sekmeleri; yeni robot ayarları buraya ve `ALL`'a eklenir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RobotTab {
+    Key,
+    Remotes,
+}
+
+impl RobotTab {
+    pub const ALL: [RobotTab; 2] = [RobotTab::Key, RobotTab::Remotes];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            RobotTab::Key => "Anahtar",
+            RobotTab::Remotes => "Kumandalar",
+        }
+    }
+}
+
+/// "Robotlar" bölümünün kullanıcı eylemleri.
 #[derive(Debug, Clone)]
 pub enum KeyMsg {
+    /// Robot kartına tıklandı: robotun ekranı açılır.
     RobotSelected(usize),
+    /// Robot ekranından kart listesine dönüş.
+    RobotClosed,
+    RobotTabSelected(RobotTab),
+    /// Yüzen "+ Yeni robot" düğmesi: ad soran dialog açılır.
+    NewRobotOpened,
+    NewRobotCancelled,
     NewNameChanged(String),
     NewRobotPressed,
     TcuLoadPressed,
@@ -74,7 +99,9 @@ pub struct KeyPanel {
     pub path: Option<PathBuf>,
     /// `None`: kayıt henüz yüklenmedi ya da okunamadı — tüm eylemler kilitli.
     pub registry: Option<Registry>,
+    /// Açık robot; `None` iken kart listesi görünür.
     pub selected: Option<usize>,
+    pub robot_tab: RobotTab,
     pub new_name: String,
     pub remote_label: String,
     /// Çalışan işin etiketi ("TCU'ya yükleniyor…").
@@ -82,6 +109,8 @@ pub struct KeyPanel {
     pub status: Option<Result<String, String>>,
     pub confirm_renew: bool,
     pub reveal_key: bool,
+    /// "Yeni robot" dialog'u açık mı.
+    pub new_robot_open: bool,
     /// Son okunan `auth info`.
     pub info: Option<AuthInfo>,
 }
@@ -92,12 +121,14 @@ impl KeyPanel {
             path: key_registry::default_path(),
             registry: None,
             selected: None,
+            robot_tab: RobotTab::Key,
             new_name: String::new(),
             remote_label: String::new(),
             busy: None,
             status: None,
             confirm_renew: false,
             reveal_key: false,
+            new_robot_open: false,
             info: None,
         }
     }
@@ -126,10 +157,7 @@ pub fn load_registry(panel: &KeyPanel) -> Task<Message> {
 
 pub fn registry_loaded(panel: &mut KeyPanel, result: Result<Registry, String>) {
     match result {
-        Ok(registry) => {
-            panel.selected = (!registry.robots.is_empty()).then_some(0);
-            panel.registry = Some(registry);
-        }
+        Ok(registry) => panel.registry = Some(registry),
         Err(error) => panel.status = Some(Err(error)),
     }
 }
@@ -149,9 +177,28 @@ pub fn job_done(panel: &mut KeyPanel, outcome: JobOutcome) {
 pub fn update(panel: &mut KeyPanel, port: Option<String>, msg: KeyMsg) -> Task<Message> {
     match msg {
         KeyMsg::RobotSelected(index) => {
-            panel.selected = Some(index);
+            open_robot(panel, Some(index));
+            Task::none()
+        }
+        KeyMsg::RobotClosed => {
+            open_robot(panel, None);
+            Task::none()
+        }
+        KeyMsg::RobotTabSelected(tab) => {
+            panel.robot_tab = tab;
             panel.confirm_renew = false;
-            panel.reveal_key = false;
+            Task::none()
+        }
+        KeyMsg::NewRobotOpened => {
+            panel.new_robot_open = true;
+            panel.new_name.clear();
+            panel.status = None;
+            // Dialog açılır açılmaz yazılabilsin.
+            iced::widget::operation::focus(new_robot_input_id())
+        }
+        KeyMsg::NewRobotCancelled => {
+            panel.new_robot_open = false;
+            panel.status = None;
             Task::none()
         }
         KeyMsg::NewNameChanged(name) => {
@@ -178,6 +225,24 @@ pub fn update(panel: &mut KeyPanel, port: Option<String>, msg: KeyMsg) -> Task<M
     }
 }
 
+/// "Yeni robot" dialog'undaki ad alanının kimliği (odak için).
+pub fn new_robot_input_id() -> iced::widget::Id {
+    iced::widget::Id::new("yeni-robot-adi")
+}
+
+/// Robot ekranını aç/kapat; önceki robotun geçici durumu taşınmaz.
+fn open_robot(panel: &mut KeyPanel, index: Option<usize>) {
+    panel.selected = index;
+    panel.robot_tab = RobotTab::Key;
+    panel.confirm_renew = false;
+    panel.reveal_key = false;
+    panel.remote_label.clear();
+    // Çalışan işin sonucu, açılan ekranda da görünsün diye korunur.
+    if panel.busy.is_none() {
+        panel.status = None;
+    }
+}
+
 /// Kayıt ya da kart üzerinde iş başlatan eylemler.
 fn run_action(panel: &mut KeyPanel, port: Option<String>, action: KeyMsg) -> Task<Message> {
     // Düğmeler zaten kilitli; kapı burada da var çünkü mesaj sıraya girmiş olabilir.
@@ -195,6 +260,7 @@ fn run_action(panel: &mut KeyPanel, port: Option<String>, action: KeyMsg) -> Tas
             match next {
                 Ok(next) => {
                     panel.new_name.clear();
+                    panel.new_robot_open = false;
                     panel.selected = Some(next.robots.len() - 1);
                     start(panel, "Kaydediliyor…", move || {
                         save_job(&path, next, "Robot eklendi. Şimdi TCU'ya yükleyin.")

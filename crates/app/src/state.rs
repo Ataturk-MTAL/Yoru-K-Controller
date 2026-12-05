@@ -149,7 +149,7 @@ impl App {
             camera,
 
             screen: Screen::ModeSelect,
-            settings_section: SettingsSection::RadioKey,
+            settings_section: SettingsSection::Robots,
             key_panel: KeyPanel::new(),
 
             is_dark: true,

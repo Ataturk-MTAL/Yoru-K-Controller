@@ -92,16 +92,23 @@ pub fn view(modal: Modal) -> Element<'static, Message> {
         Modal::Shortcuts => shortcuts(),
     };
 
-    // Karartma katmanı — boş alana tıklamak kapatır.
+    scrim(panel_content, Message::ModalClosed)
+}
+
+/// Karartma katmanı + ortalanmış içerik — boş alana tıklamak `on_dismiss` gönderir.
+pub(super) fn scrim<'a>(
+    content: impl Into<Element<'a, Message>>,
+    on_dismiss: Message,
+) -> Element<'a, Message> {
     mouse_area(
-        container(panel_content)
+        container(content)
             .center(Fill)
             .style(|theme: &Theme| container::Style {
                 background: Some(Background::Color(Tokens::for_theme(theme).scrim)),
                 ..container::Style::default()
             }),
     )
-    .on_press(Message::ModalClosed)
+    .on_press(on_dismiss)
     .into()
 }
 
@@ -213,7 +220,7 @@ fn shortcut_row(key: &'static str, description: &'static str) -> Element<'static
 ///
 /// Panelin kendisine yapılan tıklama, arkadaki karartmanın kapatma olayına
 /// dönüşmemeli — bu yüzden ayrı bir `mouse_area` ile olay yutulur.
-fn panel<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+pub(super) fn panel<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
     mouse_area(
         container(content)
             .width(PANEL_WIDTH)
