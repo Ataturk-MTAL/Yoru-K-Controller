@@ -19,7 +19,9 @@ mod island;
 pub mod joystick;
 pub mod map_view;
 mod modal;
+mod mode_select;
 mod motor_control;
+mod settings;
 mod speed_display;
 mod status_bar;
 mod widgets;
@@ -27,7 +29,7 @@ mod widgets;
 use iced::widget::{canvas, column, container, row, scrollable, stack, Container};
 use iced::{Element, Fill, Padding};
 
-use crate::message::{Message, Tab};
+use crate::message::{Message, Screen, Tab};
 use crate::state::App;
 use crate::styles;
 use crate::theme::{SIDEBAR_WIDTH, SPACE_LG, SPACE_MD, SPACE_XL, TITLEBAR_INSET};
@@ -43,13 +45,18 @@ use widgets::{section_title, separator};
 const JOYSTICK_HEIGHT: f32 = 252.0;
 
 pub fn view(app: &App) -> Element<'_, Message> {
-    let layout = column![
-        row![main_pane(app), sidebar(app)].height(Fill),
-        separator(),
-        status_bar::view(app),
-    ];
+    let screen = match app.screen {
+        Screen::ModeSelect => mode_select::view(app),
+        Screen::Settings => settings::view(app),
+        Screen::Drive => column![
+            row![main_pane(app), sidebar(app)].height(Fill),
+            separator(),
+            status_bar::view(app),
+        ]
+        .into(),
+    };
 
-    let base = container(layout)
+    let base = container(screen)
         .width(Fill)
         .height(Fill)
         .style(styles::page);

@@ -75,8 +75,13 @@ pub fn view(app: &App) -> Element<'_, Message> {
 /// sekme geçişi olmaktan çıkardı. Tek bir `⋯` düğmesine toplamak ise iced
 /// 0.14'te hazır menü olmadığı için elle açılır katman yazmak demekti — iki
 /// öğe için değmez.
-pub fn menu(_app: &App) -> Element<'_, Message> {
+pub fn menu(app: &App) -> Element<'_, Message> {
     let content = row![
+        // Bağlıyken pasif: robot sürülürken mod menüsüne kaçılmaz.
+        menu_chip(
+            "Mod",
+            app.is_link_idle().then_some(Message::ModeMenuRequested)
+        ),
         menu_chip("Kısayollar", Some(Message::ModalOpened(Modal::Shortcuts))),
         menu_chip("Hakkında", Some(Message::ModalOpened(Modal::About))),
     ]

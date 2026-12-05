@@ -16,8 +16,9 @@ use transport::RobotEvent;
 
 use crate::backend;
 use crate::camera::{self, CameraUpdate};
+use crate::key_settings;
 use crate::map::{self, TileOutcome};
-use crate::message::{Dir, Message, Step, Tab};
+use crate::message::{Dir, Message, Screen, Step, Tab};
 use crate::state::{App, CameraChoice, BAUD_RATE, INTERVALS_MS};
 
 pub fn update(app: &mut App, message: Message) -> Task<Message> {
@@ -362,6 +363,47 @@ fn dispatch(app: &mut App, message: Message) -> Task<Message> {
 
         Message::ModalClosed => {
             app.modal = None;
+            Task::none()
+        }
+
+        // ── Mod / Ayar ──────────────────────────────────
+        Message::ScreenChosen(screen) => {
+            // Ayar modu seri portu kabuk için açar: sürüş hattı kapalı olmalı.
+            if screen == Screen::Settings && !app.is_link_idle() {
+                return Task::none();
+            }
+            app.screen = screen;
+            Task::none()
+        }
+
+        Message::ModeMenuRequested => {
+            // Robot sürülürken menüye kaçılmaz; ayar işi portu tutarken de
+            // sürüşe geçilmez (iki hat aynı portu açardı).
+            if app.is_link_idle() && app.key_panel.busy.is_none() {
+                app.screen = Screen::ModeSelect;
+            }
+            Task::none()
+        }
+
+        Message::SettingsSectionSelected(section) => {
+            app.settings_section = section;
+            Task::none()
+        }
+
+        Message::Key(msg) => {
+            if app.screen != Screen::Settings || !app.is_link_idle() {
+                return Task::none();
+            }
+            key_settings::update(&mut app.key_panel, app.serial_port.clone(), msg)
+        }
+
+        Message::KeyRegistryLoaded(result) => {
+            key_settings::registry_loaded(&mut app.key_panel, result);
+            Task::none()
+        }
+
+        Message::KeyJobDone(outcome) => {
+            key_settings::job_done(&mut app.key_panel, outcome);
             Task::none()
         }
 

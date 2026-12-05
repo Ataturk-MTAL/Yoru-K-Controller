@@ -1,3 +1,4 @@
+pub mod auth_shell;
 pub mod framing;
 pub mod serial_worker;
 pub mod tcp_worker;

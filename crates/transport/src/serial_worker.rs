@@ -88,7 +88,7 @@ pub fn spawn(
 }
 
 /// Seri port hata mesajlarını kullanıcı dostu hale getirir
-fn friendly_serial_error(raw: &str) -> String {
+pub(crate) fn friendly_serial_error(raw: &str) -> String {
     if raw.contains("Permission denied") {
         "Port erişim izni reddedildi. Portu başka uygulama kullanıyor olabilir.".into()
     } else if raw.contains("No such file") || raw.contains("not found") {

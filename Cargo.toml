@@ -42,6 +42,12 @@ reqwest = { version = "0.13.2", features = ["blocking"] }
 tracing            = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
+# Radyo anahtarı kaydı (Ayar modu) — JSON dosyası, yapılandırma klasörü, CSPRNG.
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs       = "6"
+getrandom  = "0.3"
+
 # Hata yönetimi
 anyhow    = "1"
 thiserror = "2"

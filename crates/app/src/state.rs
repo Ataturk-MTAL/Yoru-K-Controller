@@ -14,8 +14,9 @@ use iced::Theme;
 use crate::backend::Backend;
 use crate::camera::Camera;
 use crate::canvas_cache::Keyed;
+use crate::key_settings::{KeyPanel, SettingsSection};
 use crate::map::MapState;
-use crate::message::{Modal, Tab};
+use crate::message::{Modal, Screen, Tab};
 use crate::theme;
 use crate::view::joystick::JoystickKey;
 use crate::view::map_view::MapKey;
@@ -53,6 +54,11 @@ pub struct Joystick {
 pub struct App {
     pub backend: Arc<Backend>,
     pub camera: Arc<Camera>,
+
+    // ── Mod ─────────────────────────────────────────────
+    pub screen: Screen,
+    pub settings_section: SettingsSection,
+    pub key_panel: KeyPanel,
 
     // ── Görünüm ─────────────────────────────────────────
     pub is_dark: bool,
@@ -142,6 +148,10 @@ impl App {
             backend,
             camera,
 
+            screen: Screen::ModeSelect,
+            settings_section: SettingsSection::RadioKey,
+            key_panel: KeyPanel::new(),
+
             is_dark: true,
             tab: Tab::Camera,
             modal: None,
@@ -217,6 +227,13 @@ impl App {
         } else {
             self.tcp_host_valid() && self.tcp_port_value().is_some()
         }
+    }
+
+    /// Sürüş bağlantısı tamamen kapalı mı? Ayar modu ve mod menüsü buna bağlı:
+    /// ayar modu aynı seri portu kabuk için açıyor, sürüş hattı açıkken
+    /// ikisi portu paylaşamaz ve robot sürülürken menüye kaçılmamalı.
+    pub fn is_link_idle(&self) -> bool {
+        !self.connected && !self.connecting
     }
 
     /// Motor durduğunda tüm sürüş girdilerini sıfırlar.

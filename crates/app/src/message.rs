@@ -8,8 +8,18 @@ use iced::{Point, Size};
 use transport::RobotEvent;
 
 use crate::camera::CameraUpdate;
+use crate::key_registry::Registry;
+use crate::key_settings::{JobOutcome, KeyMsg, SettingsSection};
 use crate::map::{TileCoord, TileOutcome};
 use crate::state::CameraChoice;
+
+/// Üst düzey ekran — açılışta mod seçimi, sonra Sürüş ya da Ayar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Screen {
+    ModeSelect,
+    Drive,
+    Settings,
+}
 
 /// Sol paneldeki görünüm sekmesi.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,6 +148,16 @@ pub enum Message {
 
     /// Pencere kapatma isteği — kapanmadan önce robot durdurulur.
     CloseRequested,
+
+    // ── Mod / Ayar ──────────────────────────────────────
+    /// Mod seçim ekranından Sürüş ya da Ayar.
+    ScreenChosen(Screen),
+    /// Mod seçim ekranına dönüş — yalnızca bağlantı kapalıyken.
+    ModeMenuRequested,
+    SettingsSectionSelected(SettingsSection),
+    Key(KeyMsg),
+    KeyRegistryLoaded(Result<Registry, String>),
+    KeyJobDone(JobOutcome),
 }
 
 impl Message {
@@ -180,6 +200,8 @@ impl Message {
             | Message::PortsLoaded(_)
             | Message::CamerasLoaded(_)
             | Message::MapResized(_)
+            | Message::KeyRegistryLoaded(_)
+            | Message::KeyJobDone(_)
             | Message::CloseRequested => false,
 
             // ── Yutulanlar: hepsi kullanıcı niyeti ──────
@@ -216,7 +238,11 @@ impl Message {
             | Message::MapPanned { .. }
             | Message::MapZoomedAt { .. }
             | Message::MapZoomSelected(_)
-            | Message::GpsToggled => true,
+            | Message::GpsToggled
+            | Message::ScreenChosen(_)
+            | Message::ModeMenuRequested
+            | Message::SettingsSectionSelected(_)
+            | Message::Key(_) => true,
         }
     }
 }

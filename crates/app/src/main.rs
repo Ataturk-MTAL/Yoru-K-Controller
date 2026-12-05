@@ -6,6 +6,8 @@
 mod backend;
 mod camera;
 mod canvas_cache;
+mod key_registry;
+mod key_settings;
 mod map;
 mod message;
 mod state;
@@ -19,7 +21,7 @@ use iced::{event, mouse, window, Event, Font, Size, Subscription, Task};
 
 use backend::Backend;
 use camera::Camera;
-use message::{Dir, Message, Modal, Step, Tab};
+use message::{Dir, Message, Modal, Screen, Step, Tab};
 use state::App;
 
 /// Başlangıç pencere boyutu (Slint: `preferred-width/height`).
@@ -112,11 +114,14 @@ fn boot() -> (App, Task<Message>) {
     let backend = Backend::start();
     let camera = Camera::start_pipeline();
 
+    let app = App::new(backend, camera);
+    let load_keys = key_settings::load_registry(&app.key_panel);
     (
-        App::new(backend, camera),
+        app,
         Task::batch([
             Task::perform(backend::list_serial_ports(), Message::PortsLoaded),
             Task::perform(camera::list_cameras(), Message::CamerasLoaded),
+            load_keys,
         ]),
     )
 }
@@ -125,9 +130,16 @@ fn subscription(app: &App) -> Subscription<Message> {
     let mut subscriptions = vec![
         backend::events().map(Message::Robot),
         camera::updates().map(Message::Camera),
-        hotkeys(),
         window::close_requests().map(|_id| Message::CloseRequested),
     ];
+
+    // Sürüş kısayolları yalnızca Sürüş ekranında: ayar ekranında harf yazmak
+    // (robot adı, kumanda etiketi) robotu hareket ettirmemeli. Diğer ekranlara
+    // yalnızca sürüş hattı kapalıyken geçilebildiği için acil durdurmaya da
+    // orada ihtiyaç yok.
+    if app.screen == Screen::Drive {
+        subscriptions.push(hotkeys());
+    }
 
     // Joystick sürüklenirken fare bırakması canvas'a ulaşmayabilir: imleç
     // başka bir widget'ın üstündeyse olayı o yutar ve bilek merkeze dönmez.
